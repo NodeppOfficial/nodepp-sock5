@@ -1,21 +1,29 @@
 #include <nodepp/nodepp.h>
-#include <http.h>
+#include <sock5/http.h>
+#include <nodepp/url.h>
 
 using namespace nodepp;
 
 void onMain() {
+ 
+    sock5_fetch_t args;
+    args.timeout = 0; // Disable Fetch timeout
+    
+    args.proxy   = "tcp://localhost:9050"  ;
+    args.url     = "http://www.google.com/";
+    args.method  = "GET";
 
-    tor_fetch_t args;
-    args.timeout = 0; // disable timeout
-    args.url     = "http://check.torproject.org/";
     args.headers = header_t({
-        { "host", "check.torproject.org" }
+        { "Host", url::hostname( args.url ) },
+        { "User-Agent", "Sock5" }
     });
 
-    tor::http::fetch( args )
+    sock5::http::fetch( args )
 
     .then([]( http_t cli ){
-        console::log( cli.read() );
+        cli.onData([=]( string_t data ){
+            console::log( ">>", data );
+        }); stream::pipe( cli );
     })
 
     .fail([]( except_t err ){
